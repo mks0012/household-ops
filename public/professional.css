@@ -1,0 +1,49 @@
+[hidden] {
+  display: none !important;
+}
+
+select {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  color: var(--ink);
+  border: 1px solid rgba(183, 218, 213, 0.16);
+  border-radius: 10px;
+  outline: none;
+  background: #0d2530;
+  font: inherit;
+}
+
+select:focus {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 3px rgba(109, 229, 189, 0.1);
+}
+
+.hero {
+  min-height: 220px;
+  grid-template-columns: 1fr;
+}
+
+.hint {
+  color: #718789;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.workspace:not(.has-plan) {
+  grid-template-columns: 1fr;
+}
+
+.workspace:not(.has-plan) .conversation {
+  width: min(900px, 100%);
+  margin-inline: auto;
+}
+
+.workspace:not(.has-plan) .plan {
+  display: none;
+}

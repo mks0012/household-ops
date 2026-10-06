@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071620"><title>Household Ops</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/professional.css">
+</head>
+<body>
+<a class="skip" href="#composer">Skip to controls</a>
+<main class="shell">
+  <header><div class="brand"><b>H</b><div><small>Household coordination</small><h1>Household Ops</h1></div></div><div class="online"><i></i>Service connected</div></header>
+  <section class="hero"><div><small>Shared household planning</small><h2>Plan together.<br>Stay aligned.</h2><p>Describe what needs to happen, choose who can help, and turn it into a clear plan with owners and due dates.</p></div></section>
+  <div class="workspace">
+    <section class="panel conversation"><div class="heading"><div><small>Plan request</small><h3>What needs to get done?</h3></div><button class="quiet" id="reset" type="button">New plan</button></div>
+      <div class="transcript" id="transcript" aria-live="polite"><article class="message alexa"><b>Alexa+</b><p>Describe your household goal, who can help, and when it needs to be completed.</p></article></div>
+      <form id="composer" class="composer">
+        <label class="wide">Household goal<textarea id="goal" rows="2" maxlength="500" placeholder="For example: Prepare the house for visiting family" required></textarea></label>
+        <label>Your name <span class="hint">Used for approval and first-person questions</span><input id="viewer" placeholder="For example: Manoj" required></label><label>Due date<input id="due" type="date" required></label>
+        <label class="wide">People responsible <span class="hint">Enter the names of people who will own tasks</span><input id="members" placeholder="For example: Manoj, Priya" required></label>
+        <label class="wide">Constraints <span class="hint">Separate multiple items with semicolons</span><input id="constraints" placeholder="Budget; preferred times; accessibility needs"></label>
+        <div class="actions wide"><button class="primary" type="submit">Create plan</button></div>
+      </form>
+    </section>
+    <aside class="panel plan"><div class="heading"><div><small>Shared plan</small><h3 id="plan-title">Plan overview</h3></div><span class="chip waiting" id="status">Not started</span></div>
+      <div id="plan-content" hidden><div class="meta"><div><span>Due</span><b id="plan-due"></b></div><div><span>Revision</span><b id="revision"></b></div></div><p class="constraint" id="constraint"></p><ol id="tasks"></ol><div class="approval" id="approval"><p id="approval-copy">Review every task before approving.</p><button class="primary" id="approve" type="button">Approve plan</button></div></div>
+      <form class="briefing" id="question-form"><label>Conversation preview <span class="hint">Simulates responses before the real Alexa+ connection</span><input id="question" placeholder="What do I need to do?" autocomplete="off"></label><button class="quiet" type="submit">Preview response</button></form>
+    </aside>
+  </div>
+  <footer><span>Household Ops</span><span>Household planning workspace</span></footer>
+</main><div class="toast" id="toast" role="status" hidden></div><script type="module" src="/app.js"></script>
+</body></html>
