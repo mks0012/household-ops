@@ -1,65 +1,68 @@
 # Household Ops
 
-Household Ops is an Alexa+ MCP add-on that turns a broad household goal into a shared, reviewable plan. It maintains state across conversations and requires explicit approval before a plan becomes active.
+Household Ops is a simulated Alexa+ experience for coordinating multi-step household goals. It turns a request into a shared plan with concrete tasks, owners, staged due dates, constraints, explicit approval, progress tracking, and follow-up briefings.
 
-This repository is an early hackathon build. It provides a working MCP server over Streamable HTTP, a browser-based Alexa+ conversation preview, a validated Amazon Bedrock planning provider, local in-memory storage, and optional DynamoDB persistence. The Alexa+ developer integration is planned next.
+The project includes a self-hosted MCP server implementing protocol version `2025-11-25` over Streamable HTTP. The browser experience simulates how Alexa+ would use the workflow while direct Alexa+ developer access and account linking are pending.
 
-## Why this is more than a task list
+## Product flow
 
-- Accepts a goal, deadline, household members, and constraints in one conversational turn.
-- Detects missing or invalid planning details and returns focused follow-up questions without creating partial plans.
-- Produces variable, scenario-specific tasks and stages their dates before the final deadline.
-- Falls back to a validated local plan if Bedrock is unavailable or the goal is not a built-in scenario.
-- Produces a draft before committing anything.
-- Supports revision of a draft while preventing stale updates.
-- Uses revision-aware approval to prevent stale or accidental confirmation.
-- Supports cross-session briefings for the household or one member.
-- Returns stable plan and task identifiers for reliable follow-up actions.
+1. Enter a household goal, deadline, responsible people, and constraints.
+2. Review a generated draft with task owners and due dates.
+3. Explicitly approve the exact plan revision.
+4. Complete tasks and ask questions about ownership, timing, constraints, or progress.
+5. Retrieve household or member-specific briefings through MCP.
+
+The planner asks for missing information, rejects past or malformed deadlines, avoids vague or duplicate tasks, respects member availability constraints, and uses stable plan and task identifiers.
+
+## Architecture
+
+- `src/mcp-server.ts`: MCP tools and schemas
+- `src/planning-service.ts`: planning, approval, assignment, revision, and fallback logic
+- `src/bedrock-planner.ts`: optional Amazon Bedrock planning provider
+- `src/store.ts`: default in-memory storage
+- `src/dynamodb-store.ts`: optional DynamoDB persistence
+- `public/`: simulated Alexa+ conversation and plan interface
+- `infra/template.yaml`: optional DynamoDB infrastructure
+
+The MCP server exposes:
+
+- `assess_household_request`
+- `propose_household_plan`
+- `revise_household_plan`
+- `approve_household_plan`
+- `get_household_briefing`
+- `complete_household_task`
 
 ## Run locally
 
-Requirements: Node.js 22 or later.
+Requirements: Node.js 22.9 or later.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the Alexa+ browser preview at `http://127.0.0.1:8787/`. The MCP endpoint is `http://127.0.0.1:8787/mcp`, and a health check is available at `http://127.0.0.1:8787/health`. Set `PORT` before starting to use a different port. The server binds only to the local computer unless `HOST` is explicitly set.
+Open:
 
-On macOS, you can also double-click `start-household-ops.command` to install dependencies when needed and start the development server.
+- Browser preview: `http://127.0.0.1:8787/`
+- MCP endpoint: `http://127.0.0.1:8787/mcp`
+- Health check: `http://127.0.0.1:8787/health`
 
-## Use DynamoDB persistence
+Set `PORT` before starting to use another port. The server binds only to `127.0.0.1` unless `HOST` is explicitly set. On macOS, `start-household-ops.command` builds and starts the project and installs dependencies only when `node_modules` is absent.
 
-Local development uses in-memory storage unless configured otherwise. Deploy `infra/template.yaml`, then provide standard AWS credentials and run:
+## Judge walkthrough
 
-```bash
-export PLAN_STORE=dynamodb
-export DYNAMODB_TABLE=your-stack-output-table-name
-export AWS_REGION=your-aws-region
-./start-household-ops.command
-```
+1. Start the server with `npm install` and `npm run dev`.
+2. Open the browser preview.
+3. Enter your name and at least one other household member.
+4. Use a specific goal such as `Prepare the home for visiting grandparents`.
+5. Add constraints such as `Keep spending under ₹5,000; Finish noisy work before 7 PM`.
+6. Create the plan and verify that it remains a draft.
+7. Review the tasks and approve the displayed revision.
+8. Complete one task.
+9. Ask `What do I need to do?`, `What is left?`, and `When should I complete the noisy work?`.
 
-The table uses on-demand billing, server-side encryption, point-in-time recovery, atomic revision checks, and a household/date index for newest-first briefings.
-
-## Use Amazon Bedrock planning
-
-The default local planner supports tested offline scenarios plus a safe general fallback. To generate more tailored plans for open-ended requests, configure standard AWS credentials and enable Bedrock planning. Amazon Nova Micro in `us-east-1` is the default low-cost model:
-
-```bash
-export PLANNER_PROVIDER=bedrock
-export BEDROCK_MODEL_ID=amazon.nova-micro-v1:0
-export AWS_REGION=us-east-1
-./start-household-ops.command
-```
-
-Before starting the application, verify the connection with one capped request:
-
-```bash
-npm run test:bedrock
-```
-
-Bedrock output is capped at 900 tokens with a 20-second timeout. It must contain 4–12 unique, concrete tasks. The server validates every generated plan and rejects vague phrases, duplicates, malformed JSON, and invalid task counts. If Bedrock is unavailable, the local planner creates a reviewable draft instead.
+For protocol testing, connect MCP Inspector to `http://127.0.0.1:8787/mcp`. The server negotiates MCP `2025-11-25` over Streamable HTTP. A complete judge checklist is in [`docs/JUDGE_GUIDE.md`](docs/JUDGE_GUIDE.md).
 
 ## Verify
 
@@ -69,32 +72,56 @@ npm test
 npm run build
 ```
 
-Use MCP Inspector against `http://127.0.0.1:8787/mcp` to inspect and call these tools:
+The test suite covers MCP negotiation, approval safeguards, stale revisions, storage conflicts, task completion, fallback behavior, conversation questions, and varied household scenarios.
 
-- `assess_household_request`
-- `propose_household_plan`
-- `revise_household_plan`
-- `approve_household_plan`
-- `get_household_briefing`
-- `complete_household_task`
+## Amazon Bedrock planning
 
-## Try the Alexa+ conversation preview
+Local templates are the default so the project remains demonstrable without cloud access. To use Amazon Nova Micro through Bedrock:
 
-Open `http://127.0.0.1:8787/`, enter your preview identity, a household goal, and the responsible people, then select **Create plan**. The experience walks through the intended Alexa+ safety flow: review the generated plan, approve the exact revision, complete an assigned task, and request either a household or member briefing.
+```bash
+export PLANNER_PROVIDER=bedrock
+export BEDROCK_MODEL_ID=amazon.nova-micro-v1:0
+export AWS_REGION=us-east-1
+npm run test:bedrock
+./start-household-ops.command
+```
 
-The preview calls the same planning service and storage layer as the MCP tools. It is a local development surface for testing the product flow while Alexa+ developer access and account linking are pending; it is not a substitute for the final Alexa+ integration.
+Bedrock output is capped at 900 tokens with a 20-second timeout. Generated plans must contain 4–12 unique, concrete tasks. Invalid output or an unavailable provider falls back to the validated local planner.
 
-## Safety model
+Do not claim the AWS Builder mini challenge unless the Bedrock smoke test succeeds and the recorded demo visibly proves that AWS planning ran.
 
-Creating a plan only produces a draft. The client must show or summarize the draft and receive explicit user approval before calling `approve_household_plan`. The approval includes the reviewed revision number, so a changed plan cannot be approved accidentally.
+## DynamoDB persistence
+
+Deploy `infra/template.yaml`, then configure:
+
+```bash
+export PLAN_STORE=dynamodb
+export DYNAMODB_TABLE=your-stack-output-table-name
+export AWS_REGION=your-aws-region
+./start-household-ops.command
+```
+
+The table uses on-demand billing, server-side encryption, point-in-time recovery, atomic revision checks, and a household/date index.
+
+## Safety and privacy
+
+Creating a plan only creates a draft. Approval requires the reviewed revision number, so a changed plan cannot be silently approved. Tasks cannot be completed before approval.
+
+The repository contains no AWS credentials. Use standard AWS credential resolution locally and keep `.env` and credential files untracked.
 
 ## Current limitations
 
-- Local data resets when the process restarts unless DynamoDB mode is enabled.
-- Bedrock planning requires an enabled model and AWS credentials; local fallback quality is best for its tested scenarios.
-- Authentication and account linking are not implemented yet.
-- Alexa+ manifest and MCP App visual resources require Alexa+ developer access.
+- This is a simulated Alexa+ experience, not a live Alexa+ account-linked deployment.
+- Local data resets when the process stops unless DynamoDB mode is enabled.
+- Bedrock requires an enabled AWS account and model access.
+- Authentication is required before exposing the MCP endpoint beyond a trusted local environment.
+
+## Submission resources
+
+- [`docs/JUDGE_GUIDE.md`](docs/JUDGE_GUIDE.md)
+- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+- [`docs/DEVPOST_SUBMISSION.md`](docs/DEVPOST_SUBMISSION.md)
 
 ## License
 
-No open-source license has been selected yet. Add one before making this repository public or entering the Open Source mini challenge.
+This repository is private for hackathon judging. No open-source license is included, and the project is not being entered in the Open Source mini challenge.

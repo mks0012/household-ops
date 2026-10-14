@@ -5,7 +5,7 @@
   "description": "An Alexa+ MCP add-on for coordinated, approval-based household planning.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.9"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
