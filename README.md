@@ -14,6 +14,16 @@ The project includes a self-hosted MCP server implementing protocol version `202
 
 The planner asks for missing information, rejects past or malformed deadlines, avoids vague or duplicate tasks, respects member availability constraints, and uses stable plan and task identifiers.
 
+## Product screenshots
+
+### Review before approval
+
+![Household Ops draft plan awaiting approval](outputs/screenshots/household-ops-draft.png)
+
+### Approved plan and conversational follow-up
+
+![Household Ops approved plan with an Alexa+ timing response](outputs/screenshots/household-ops-approved.png)
+
 ## Architecture
 
 - `src/mcp-server.ts`: MCP tools and schemas
